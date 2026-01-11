@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+dist/
+build/
+.env
+
+# Database & Local Data
+*.sqlite
+server/uploads/*
+!server/uploads/.gitkeep
+
+# System Files
+.DS_Store
+Thumbs.db
+*.log
+
+# Docker
+.docker/

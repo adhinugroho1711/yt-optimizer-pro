@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # Backend API Server
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: youtube-optimizer-backend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./server:/app/server
+      - ./database.sqlite:/app/database.sqlite
+      - ./server/uploads:/app/server/uploads
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+    networks:
+      - youtube-optimizer-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/api/settings"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend (Vite React App)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: youtube-optimizer-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_URL=http://localhost:3001
+    networks:
+      - youtube-optimizer-network
+
+networks:
+  youtube-optimizer-network:
+    driver: bridge
+
+volumes:
+  database:
+  uploads:
