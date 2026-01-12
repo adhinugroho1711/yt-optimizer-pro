@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Backend API Server
   backend:
@@ -11,19 +9,25 @@ services:
     ports:
       - "3001:3001"
     volumes:
-      - ./server:/app/server
-      - ./database.sqlite:/app/database.sqlite
-      - ./server/uploads:/app/server/uploads
+      # Mount specific files/folders instead of entire server directory
+      # This prevents overwriting the container's correctly-compiled node_modules
+      - sqlite-data:/app/data
+      - uploads-data:/app/server/uploads
+      # If you need live reload during development, uncomment below and use docker-compose.dev.yml instead
+      # - ./server/index.js:/app/server/index.js:ro
+      # - ./server/routes:/app/server/routes:ro
     environment:
       - NODE_ENV=production
       - PORT=3001
+      - DATABASE_PATH=/app/data/database.sqlite
     networks:
       - youtube-optimizer-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3001/api/settings"]
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/api/settings" ]
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 10s
 
   # Frontend (Vite React App)
   frontend:
@@ -35,7 +39,8 @@ services:
     ports:
       - "5173:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
       - VITE_API_URL=http://localhost:3001
     networks:
@@ -46,5 +51,7 @@ networks:
     driver: bridge
 
 volumes:
-  database:
-  uploads:
+  sqlite-data:
+    driver: local
+  uploads-data:
+    driver: local
