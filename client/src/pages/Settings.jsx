@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import {
     Save, Globe, Shield, Calendar as CalendarIcon, Youtube,
     CheckCircle2, AlertCircle, ChevronRight, Key, Database,
-    RefreshCw, Trash2, Settings as SettingsIcon, Activity
+    RefreshCw, Trash2, Settings as SettingsIcon, Activity,
+    Brain, Zap, Sparkles
 } from 'lucide-react';
 import axios from 'axios';
 import { useSearchParams } from 'react-router-dom';
@@ -16,6 +17,11 @@ const Settings = () => {
     const [settings, setSettings] = useState({
         ai_persona: '',
         persona_description: '',
+        ai_provider: 'gemini',
+        ai_gemini_key: '',
+        ai_gemini_model: 'gemini-2.0-flash',
+        ai_openai_key: '',
+        ai_openai_model: 'gpt-4o-mini',
         schedule_rules: { fri: '', daily: '' },
         languages: []
     });
@@ -28,6 +34,8 @@ const Settings = () => {
     const [ytStatus, setYtStatus] = useState(false);
     const [ytConfigured, setYtConfigured] = useState(false);
     const [dbStats, setDbStats] = useState({ videos: 0, settings: 0 });
+    const [availableModels, setAvailableModels] = useState([]);
+    const [loadingModels, setLoadingModels] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -52,6 +60,11 @@ const Settings = () => {
             setSettings({
                 ai_persona: data.ai_persona || '',
                 persona_description: data.persona_description || '',
+                ai_provider: data.ai_provider || 'gemini',
+                ai_gemini_key: data.ai_gemini_key || '',
+                ai_gemini_model: data.ai_gemini_model || 'gemini-2.0-flash',
+                ai_openai_key: data.ai_openai_key || '',
+                ai_openai_model: data.ai_openai_model || 'gpt-4o-mini',
                 schedule_rules: data.schedule_rules ?
                     (typeof data.schedule_rules === 'string' ? JSON.parse(data.schedule_rules) : data.schedule_rules)
                     : { fri: '', daily: '' },
@@ -343,34 +356,169 @@ const Settings = () => {
                                 <div className="settings-card-clean">
                                     <div className="settings-header">
                                         <div>
-                                            <h2 className="step-title" style={{ fontSize: '18px' }}>AI Persona Logic</h2>
-                                            <p className="step-desc" style={{ marginBottom: 0 }}>Define how the AI interprets your brand voice.</p>
+                                            <h2 className="step-title" style={{ fontSize: '18px' }}>AI Core Configuration</h2>
+                                            <p className="step-desc" style={{ marginBottom: 0 }}>Select your AI Brain and manage API authentication.</p>
                                         </div>
                                     </div>
 
-                                    <div className="step-item">
+                                    {/* AI Provider Selection */}
+                                    <div className="step-item border-b-0 pb-0">
                                         <div className="step-content">
-                                            <div className="clean-input-group mb-6">
-                                                <label>CORE PERSONA NAME</label>
-                                                <input
-                                                    className="clean-input font-bold"
-                                                    value={settings.ai_persona}
-                                                    onChange={(e) => setSettings({ ...settings, ai_persona: e.target.value })}
-                                                />
+                                            <h3 className="step-title" style={{ fontSize: '15px' }}>AI Knowledge Provider</h3>
+                                            <p className="step-desc" style={{ maxWidth: '100%' }}>Choose the engine that will generate your metadata and strategy.</p>
+
+                                            <div className="grid grid-cols-2 gap-6 mb-8 mt-6">
+                                                <button
+                                                    onClick={() => setSettings({ ...settings, ai_provider: 'gemini' })}
+                                                    className={`ai-card ${settings.ai_provider === 'gemini' ? 'active' : ''}`}
+                                                >
+                                                    <div className="ai-card-glow" />
+                                                    <div className="ai-card-icon">
+                                                        <Zap size={24} />
+                                                    </div>
+                                                    <div className="text-left relative z-10">
+                                                        <p className="font-bold text-base mb-1">Google Gemini</p>
+                                                        <p className="text-xs text-secondary leading-relaxed">Pro-tier reasoning recommended for multi-language YouTube SEO.</p>
+                                                    </div>
+                                                    {settings.ai_provider === 'gemini' && (
+                                                        <div className="absolute top-4 right-4 text-primary">
+                                                            <CheckCircle2 size={16} />
+                                                        </div>
+                                                    )}
+                                                </button>
+
+                                                <button
+                                                    onClick={() => setSettings({ ...settings, ai_provider: 'openai' })}
+                                                    className={`ai-card ${settings.ai_provider === 'openai' ? 'active' : ''}`}
+                                                >
+                                                    <div className="ai-card-glow" />
+                                                    <div className="ai-card-icon">
+                                                        <Sparkles size={24} />
+                                                    </div>
+                                                    <div className="text-left relative z-10">
+                                                        <p className="font-bold text-base mb-1">OpenAI (GPT-4)</p>
+                                                        <p className="text-xs text-secondary leading-relaxed">High precision creative reasoning for script and hook generation.</p>
+                                                    </div>
+                                                    {settings.ai_provider === 'openai' && (
+                                                        <div className="absolute top-4 right-4 text-primary">
+                                                            <CheckCircle2 size={16} />
+                                                        </div>
+                                                    )}
+                                                </button>
                                             </div>
-                                            <div className="clean-input-group mb-6">
-                                                <label>CONTEXT & RULES</label>
-                                                <textarea
-                                                    className="clean-input"
-                                                    rows="6"
-                                                    value={settings.persona_description}
-                                                    onChange={(e) => setSettings({ ...settings, persona_description: e.target.value })}
-                                                    placeholder="e.g. Speak like a professional cinematographer. Focus on technical specs and emotional storytelling. Use up to 3 emojis per description."
-                                                />
+
+                                            <div className="glass p-6 rounded-2xl border border-border bg-black/20">
+                                                <label className="metadata-label opacity-60 uppercase tracking-widest">
+                                                    {settings.ai_provider === 'gemini' ? 'GEMINI API AUTHENTICATION' : 'OPENAI API AUTHENTICATION'}
+                                                </label>
+                                                <div className="input-with-action mt-2">
+                                                    <input
+                                                        type="password"
+                                                        className="clean-input flex-1 font-mono text-xs"
+                                                        value={settings.ai_provider === 'gemini' ? settings.ai_gemini_key : settings.ai_openai_key}
+                                                        onChange={(e) => setSettings({
+                                                            ...settings,
+                                                            [settings.ai_provider === 'gemini' ? 'ai_gemini_key' : 'ai_openai_key']: e.target.value
+                                                        })}
+                                                        placeholder="Paste your private API key here..."
+                                                    />
+                                                    <button
+                                                        className="btn-clean-secondary btn-test px-6"
+                                                        onClick={async () => {
+                                                            const key = settings.ai_provider === 'gemini' ? settings.ai_gemini_key : settings.ai_openai_key;
+                                                            if (!key) return alert('Please enter an API key first');
+                                                            setLoadingModels(true);
+                                                            try {
+                                                                const res = await axios.post('/api/ai/list-models', { provider: settings.ai_provider, key });
+                                                                if (res.data.success) {
+                                                                    setAvailableModels(res.data.models);
+                                                                    alert(`✅ Found ${res.data.models.length} available models! Select one below.`);
+                                                                }
+                                                            } catch (err) {
+                                                                alert(`❌ Failed to load models: ${err.response?.data?.error || err.message}`);
+                                                            } finally {
+                                                                setLoadingModels(false);
+                                                            }
+                                                        }}
+                                                        disabled={loadingModels}
+                                                    >
+                                                        {loadingModels ? 'Loading...' : 'Load Models'}
+                                                    </button>
+                                                </div>
+
+                                                {availableModels.length > 0 && (
+                                                    <div className="mt-4">
+                                                        <label className="metadata-label opacity-60 uppercase tracking-widest mb-2 block">
+                                                            SELECT MODEL
+                                                        </label>
+                                                        <select
+                                                            className="clean-input text-sm"
+                                                            value={settings.ai_provider === 'gemini' ? settings.ai_gemini_model : settings.ai_openai_model}
+                                                            onChange={(e) => setSettings({
+                                                                ...settings,
+                                                                [settings.ai_provider === 'gemini' ? 'ai_gemini_model' : 'ai_openai_model']: e.target.value
+                                                            })}
+                                                        >
+                                                            {availableModels.map(model => (
+                                                                <option key={model.name} value={model.name}>
+                                                                    {model.displayName} {model.inputTokenLimit ? `(${(model.inputTokenLimit / 1000).toFixed(0)}k tokens)` : ''}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                        <p className="text-[10px] text-secondary mt-2">
+                                                            Selected: <span className="text-primary font-mono">{settings.ai_provider === 'gemini' ? settings.ai_gemini_model : settings.ai_openai_model}</span>
+                                                        </p>
+                                                    </div>
+                                                )}
+
+                                                <p className="text-[10px] text-secondary mt-3">Your key is stored locally in your SQLite database and never shared.</p>
                                             </div>
-                                            <button className="btn-clean-primary" onClick={handleSaveGeneral} disabled={saving}>
-                                                Update Persona
-                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Persona Section */}
+                                    <div className="step-item border-b-0 pt-0">
+                                        <div className="step-content">
+                                            <div className="h-[1px] bg-border w-full my-8" />
+                                            <h3 className="step-title" style={{ fontSize: '15px' }}>Brand Persona</h3>
+                                            <p className="step-desc" style={{ maxWidth: '100%' }}>Customize how the AI communicates your brand identity and style.</p>
+
+                                            <div className="grid grid-cols-1 gap-6 mt-6">
+                                                <div className="clean-input-group">
+                                                    <label className="metadata-label">CORE PERSONA NAME</label>
+                                                    <input
+                                                        className="clean-input font-bold text-primary"
+                                                        value={settings.ai_persona}
+                                                        onChange={(e) => setSettings({ ...settings, ai_persona: e.target.value })}
+                                                    />
+                                                </div>
+                                                <div className="clean-input-group">
+                                                    <label className="metadata-label">CONTEXT & RULES</label>
+                                                    <textarea
+                                                        className="clean-input leading-relaxed"
+                                                        rows="5"
+                                                        value={settings.persona_description}
+                                                        onChange={(e) => setSettings({ ...settings, persona_description: e.target.value })}
+                                                        placeholder="e.g. Speak like a professional cinematographer. Focus on technical specs and viral storytelling..."
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-8">
+                                                <button className="btn-clean-primary px-10 py-4 rounded-xl" onClick={async () => {
+                                                    setSaving(true);
+                                                    try {
+                                                        const keys = ['ai_persona', 'persona_description', 'ai_provider', 'ai_gemini_key', 'ai_gemini_model', 'ai_openai_key', 'ai_openai_model'];
+                                                        for (const key of keys) {
+                                                            await axios.post('/api/settings', { key, value: settings[key] });
+                                                        }
+                                                        alert('AI Configuration Synchronized!');
+                                                    } catch (err) { alert('Save failed'); }
+                                                    finally { setSaving(false); }
+                                                }} disabled={saving}>
+                                                    <Save size={18} /> Synchronize AI Core
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -454,11 +602,16 @@ const Settings = () => {
                                     <div className="step-item">
                                         <div className="step-content">
                                             <h3 className="step-title mb-2 flex items-center gap-2">
-                                                <Globe size={16} className="text-secondary" /> Target Languages
+                                                <Globe size={16} className="text-secondary" /> Target Regions & Languages
                                             </h3>
-                                            <p className="text-xs text-secondary mb-3">Select languages for auto-generated descriptions and tags.</p>
+                                            <p className="text-xs text-secondary mb-3">Select regions for multi-language optimization (V1.1 Expansion).</p>
                                             <div className="flex gap-2 flex-wrap">
-                                                {['English', 'Indonesian', 'Javanese', 'Sundanese', 'Malay', 'Chinese', 'Japanese', 'Korean'].map(lang => {
+                                                {[
+                                                    'Indonesia', 'English (US)', 'English (UK)', 'English (AU)',
+                                                    'Spanish (LATAM)', 'Portuguese (Brazil)', 'Japanese', 'German',
+                                                    'Dutch', 'French', 'Russian', 'Chinese (TW)', 'Chinese (HK)',
+                                                    'Arabic', 'Malay', 'Vietnamese', 'Hindi', 'Javanese', 'Sundanese'
+                                                ].map(lang => {
                                                     const isActive = settings.languages.includes(lang);
                                                     return (
                                                         <button

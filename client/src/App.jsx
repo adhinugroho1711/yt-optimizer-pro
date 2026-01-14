@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
-import { LayoutDashboard, Rocket, Settings as SettingsIcon, Zap, ShieldAlert } from 'lucide-react';
+import { LayoutDashboard, Rocket, Settings as SettingsIcon, Zap, Lightbulb } from 'lucide-react';
 import Dashboard from './pages/Dashboard';
 import Optimizer from './pages/Optimizer';
 import Settings from './pages/Settings';
+import ContentPlanner from './pages/ContentPlanner';
+import ABTesting from './pages/ABTesting';
 import './App.css';
 
 function App() {
@@ -25,6 +27,19 @@ function App() {
               <Rocket size={20} />
               <span>Optimizer</span>
             </NavLink>
+            <NavLink to="/planner" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <Lightbulb size={20} />
+              <span>Content Planner</span>
+            </NavLink>
+
+            <div className="nav-group">
+              <div className="nav-group-label text-[10px] text-secondary font-black uppercase tracking-[0.2em] px-4 mt-6 mb-2">Title Lab</div>
+              <NavLink to="/ab-testing" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+                <Rocket size={20} className="rotate-45" />
+                <span>A/B Testing</span>
+              </NavLink>
+            </div>
+
             <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <SettingsIcon size={20} />
               <span>Settings</span>
@@ -52,6 +67,8 @@ function App() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/optimizer" element={<Optimizer />} />
+              <Route path="/planner" element={<ContentPlanner />} />
+              <Route path="/ab-testing" element={<ABTesting />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>
           </div>

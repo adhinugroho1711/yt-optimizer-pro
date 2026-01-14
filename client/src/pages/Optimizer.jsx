@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const Optimizer = () => {
     const [mode, setMode] = useState(null); // 'NEW' or 'OLD'
+    const [videoType, setVideoType] = useState('VIDEO'); // 'VIDEO' or 'SHORT'
     const [isProcessing, setIsProcessing] = useState(false);
     const [success, setSuccess] = useState(false);
     const fileInputRef = useRef(null);
@@ -20,7 +21,7 @@ const Optimizer = () => {
         }
 
         try {
-            await axios.post('/api/upload', formData, {
+            await axios.post(`/api/upload?type=${videoType}`, formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
             setSuccess(true);
@@ -33,18 +34,17 @@ const Optimizer = () => {
     }
 
     const handleStartOptimization = async (path) => {
-        if (path === 'NEW') {
-            fileInputRef.current.click();
-            return;
-        }
-
         setIsProcessing(true);
         try {
-            await axios.post('/api/youtube/scan');
+            if (path === 'NEW') {
+                await axios.post('/api/youtube/drafts', { type: videoType });
+            } else {
+                await axios.post('/api/youtube/scan', { type: videoType });
+            }
             setSuccess(true);
         } catch (err) {
             console.error(err);
-            alert('Scan failed: ' + (err.response?.data?.error || err.message));
+            alert('Optimization path failed: ' + (err.response?.data?.error || err.message));
         } finally {
             setIsProcessing(false);
         }
@@ -65,9 +65,29 @@ const Optimizer = () => {
                 onChange={handleFileChange}
             />
 
-            <div className="page-header">
-                <h1>Start Optimization</h1>
-                <p className="text-secondary mt-1">Choose your path to optimize YouTube content</p>
+            <div className="flex justify-between items-center">
+                <div className="page-header">
+                    <h1>Start Optimization</h1>
+                    <p className="text-secondary mt-1">Choose your path to optimize YouTube content</p>
+                </div>
+                {!success && !isProcessing && (
+                    <div className="flex glass p-1 gap-sm self-start mt-2">
+                        <button
+                            className={`tab-btn ${videoType === 'VIDEO' ? 'active' : ''}`}
+                            onClick={() => setVideoType('VIDEO')}
+                            style={{ padding: '8px 16px', fontSize: '12px' }}
+                        >
+                            Regular Videos
+                        </button>
+                        <button
+                            className={`tab-btn ${videoType === 'SHORT' ? 'active' : ''}`}
+                            onClick={() => setVideoType('SHORT')}
+                            style={{ padding: '8px 16px', fontSize: '12px' }}
+                        >
+                            YT Shorts
+                        </button>
+                    </div>
+                )}
             </div>
 
             <AnimatePresence mode="wait">
@@ -81,15 +101,15 @@ const Optimizer = () => {
                     >
                         <div className="path-card glass group" onClick={() => setMode('NEW')}>
                             <div className="path-icon new">
-                                <CloudUpload size={32} />
+                                <Rocket size={32} />
                             </div>
                             <div className="p-8">
-                                <h3>Path A: New Content</h3>
+                                <h3>Path A: Content Pipeline</h3>
                                 <p className="text-secondary mt-4 leading-relaxed">
-                                    Batch upload new unlisted videos. AI will parse filenames, generate SEO metadata in 10 languages, and handle automated scheduling.
+                                    Fetch your latest <b>DRAFT</b> videos from YouTube. AI will optimize metadata, handle multilingual SEO, and prepare for scheduled publishing.
                                 </p>
                                 <button className="btn-primary w-full mt-8 group-hover:scale-105">
-                                    Select Path A
+                                    Sync Drafts (Path A)
                                 </button>
                             </div>
                         </div>
@@ -129,14 +149,14 @@ const Optimizer = () => {
                             </div>
 
                             <div className="text-center max-w-md">
-                                <h2 className="text-2xl">{success ? 'Processing Initiated' : isProcessing ? 'AI Engine Working...' : `Ready to Optimize ${mode === 'NEW' ? 'New Videos' : 'Existing Channel'}`}</h2>
+                                <h2 className="text-2xl">{success ? 'Processing Initiated' : isProcessing ? 'AI Engine Working...' : `Ready to Optimize ${mode === 'NEW' ? 'New Drafts' : 'Existing Channel'}`}</h2>
                                 <p className="text-secondary mt-4">
                                     {success
                                         ? 'Your request has been added to the AI queue. You can monitor progress on the dashboard.'
                                         : isProcessing
                                             ? 'The AI Core is currently analyzing context and generating multilingual translations.'
                                             : mode === 'NEW'
-                                                ? 'Prepare your video files. AI will use the metadata from filenames for context.'
+                                                ? 'Fetching your latest DRAFT videos from YouTube. AI will use the current draft details for context.'
                                                 : 'Securely fetch all public videos from your channel to begin the retroactive upgrade.'}
                                 </p>
                             </div>
@@ -144,7 +164,7 @@ const Optimizer = () => {
                             {!success && !isProcessing && (
                                 <button className="btn-primary px-12 py-4" onClick={() => handleStartOptimization(mode)}>
                                     <Play size={20} fill="currentColor" />
-                                    {mode === 'NEW' ? 'Select Files & Begin' : 'Start Channel Scan'}
+                                    {mode === 'NEW' ? 'Fetch Drafts & Begin' : 'Start Channel Scan'}
                                 </button>
                             )}
 
